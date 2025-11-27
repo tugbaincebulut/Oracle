@@ -1,0 +1,72 @@
+--Maaşı departman ortalamasından düşük olan çalışanlar
+SELECT first_name, last_name, salary, department_id
+FROM hr.employees
+WHERE salary < (
+    SELECT AVG(salary) 
+    FROM hr.employees 
+    WHERE department_id = employees.department_id
+)
+
+--Komisyonu 0.2’den fazla olan çalışanlar
+SELECT first_name, last_name, commission_pct 
+FROM hr.employees
+WHERE commission_pct > 0.20
+
+--Çalışanların bağlı oldukları bölge bilgisi
+SELECT e.first_name, e.last_name, r.region_name
+FROM hr.employees e
+JOIN hr.departments d ON e.department_id = d.department_id
+JOIN hr.locations l ON d.location_id = l.location_id
+JOIN hr.countries c ON l.country_id = c.country_id
+JOIN hr.regions r ON c.region_id = r.region_id
+
+--Amerika'da çalışan personellerin isimlerini ve şehirlerini listeleyen sorgu
+SELECT e.first_name, e.last_name, l.city
+FROM hr.employees e
+INNER JOIN hr.departments d on e.department_id = d.department_id
+INNER JOIN hr.locations l on d.location_id = l.location_id
+INNER JOIN hr.countries c on l.country_id = c.country_id
+WHERE c.country_name = 'United States of America'
+
+--Ortalama maaşı 10000'den küçük olan iş pozisyonlarını
+SELECT JOB_ID,
+        ROUND(AVG(salary), 2) AS AVG_SALARY,
+        MIN(salary) AS MIM_SALARY
+FROM hr.employees
+GROUP BY Job_id
+HAVING AVG(salary) < 10000
+ORDER BY avg_salary DESC
+
+--En yüksek maaş ve en düşük maaş karşılaştırması
+SELECT department_id,
+       MAX(salary) AS max_salary,
+       MIN(salary) AS min_salary
+FROM hr.employees
+GROUP BY department_id
+
+--Çalışanların kıdem kategorisi
+SELECT first_name, last_name, hire_date,
+    CASE 
+        WHEN ROUND(MONTHS_BETWEEN(SYSDATE, hire_date)/12,1) < 15 THEN 'Orta'
+        WHEN ROUND(MONTHS_BETWEEN(SYSDATE, hire_date)/12,1) < 20 THEN 'Usta'
+        ELSE 'Kıdemli'
+    END AS KIDEMLİ
+FROM hr.employees
+
+--Yönetici pozisyonunda çalışanları bulan sorgu
+SELECT employee_id, first_name, last_name
+FROM hr.employees
+WHERE employee_id IN (SELECT manager_id FROM hr.employees)
+
+--Her çalışanın ismini, yöneticisinin ismini ve departman ismini gösteren sorgu
+SELECT e.first_name as employee_name, 
+        m.first_name as manager_name, 
+        d.department_name FROM hr.employees e
+LEFT JOIN hr.employees m on e.manager_id = m.employee_id
+LEFT JOIN hr.departments d on e.department_id = d.department_id
+
+--İş unvanı aynı olan çalışanların maaş farkı
+SELECT job_id, MAX(salary) - MIN(salary) AS salary_gap
+FROM hr.employees
+GROUP BY job_id
+ORDER BY salary_gap DESC
